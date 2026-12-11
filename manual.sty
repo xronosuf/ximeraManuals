@@ -45,7 +45,9 @@
 %     \CatchFileDef{\commit}{.git/refs/heads/\branch}{}}{%
 %     \newcommand{\commit}{\dots~(in \emph{packed-refs})}}
 
-    \newcommand{\commit}{\otherinput{.git/refs/heads/main}}
+% Resolve HEAD on any branch, including packed refs and detached checkouts.
+\newcommand{\commit}{unknown}
+\IfFileExists{manual-build-commit.tex}{\input{manual-build-commit.tex}}{}
 
 \newcommand{\MONTH}{%
   \ifcase\the\month
@@ -93,23 +95,19 @@
 \let\definition\relax
 \let\enddefinition\relax
 %\let\c@example\relax
-\newtheoremstyle{definition}
+\newtheoremstyle{manualdefinition}
 {\topsep}{\topsep}{\rmfamily}{}{\bfseries\sffamily}{:}{ }{#1}
-\theoremstyle{definition}
+\theoremstyle{manualdefinition}
 \newtheorem*{definition}{Definition}
 \newtheorem*{warning}{WARNING}
 \newtheorem*{question}{Question}
 
 \surroundwithmdframed[roundcorner=0pt, innertopmargin=10pt]{warning}  %% DO THIS IN CLS TOO!
 
-%% image environment
-%%\renewenvironment{image}[1][]{\begin{center}}{\end{center}}
-\let\image\relax
-\let\endimage\relax
-\NewEnviron{image}{% 
-  \begin{center}\fbox{\BODY}\end{center}%  center
+%% Preserve the natural image size and frame via the PDF image hook.
+\renewcommand{\xmImageFormat}[2]{%
+  \begin{center}\fbox{#2}\end{center}%
 }
-%\surroundwithmdframed[roundcorner=2pt]{image} 
 
 
 %% We should frame environments in the CLS
@@ -126,36 +124,26 @@
 
 
 
-\renewcommand{\part}[1]{\chapterstyle\title{#1}\begin{abstract}\end{abstract}\maketitle\def\thechaptertitle{#1}}
+\renewcommand{\part}[1]{%
+  \chapterstyle\title{#1}\begin{abstract}\end{abstract}%
+  \def\thechaptertitle{#1}%
+  \gdef\headerNameContent{#1}%
+  \maketitle
+}
 
 
 
 
-\makeatletter
-\renewcommand\sectionstyle{%  MOVE TO CLS
-  \def\activitystyle{activity-section}
-  \def\maketitle{%
-    \gdef\headerNameContent{\thechaptertitle:~\@title}%% Needs a gdef to make the definition global.
-    \addtocounter{section}{1}
-    \setcounter{sectiontitlenumber}{\value{section}}
-    {\flushleft\small\sffamily\bfseries\@pretitle\par\vspace{-1.5em}}%
-    {\flushleft\Large\sffamily\bfseries\thetitlenumber.\thesectiontitlenumber\hspace{1em}\@title \par}%
-    {\vskip .6em\noindent\textit\theabstract\setcounter{subsection}{0}}%
-    \par\vspace{2em}
-    \phantomsection\addcontentsline{toc}{section}{\thetitlenumber.\thesectiontitlenumber\hspace{1em}\@title}%
+%% Keep Ximera's native section processing and customize its presentation.
+\providecommand{\headerNameContent}{}
+\renewcommand{\xmSectionTitleFormat}[2]{%
+  \protected@xdef\headerNameContent{\thechaptertitle:~#2}%
+  {\flushleft\Large\sffamily\bfseries
+    #1\hspace{1em}#2\par}%
+}
+\renewcommand{\xmSectionRoleHeadingStyle}{\normalfont\large\sffamily\bfseries}
+\renewcommand{\xmSectionRoleSubheadingStyle}{\normalfont\normalsize\sffamily\bfseries}
 
- \renewcommand\section{\@startsection{subsection}{2}{\z@}%
-                                       {-3.25ex\@plus -1ex \@minus -.2ex}%
-                                       {1.5ex \@plus .2ex}%
-                                       {\normalfont\large\sffamily\bfseries}}
-
- \renewcommand\subsection{\@startsection{subsubsection}{3}{\z@}%
-                                          {-3.25ex\@plus -1ex \@minus -.2ex}%
-                                          {1.5ex \@plus .2ex}%
-                                          {\normalfont\normalsize\sffamily\bfseries}}
-
-}}
-\makeatother
 
 % \makeatletter
 % %% Redefine section and subsection %% MOVE TO CLS
@@ -186,7 +174,7 @@
 
 % Fancy TOC
 \renewcommand{\contentsname}{\textsf{Contents}} % Optional: rename "Contents"
-\usepackage{tocloft} 
+\usepackage{tocloft}
 \renewcommand{\cfttoctitlefont}{\sffamily\huge\bfseries} % Title font
 \renewcommand{\cftsecfont}{} % Section entries
 \renewcommand{\cftsubsecfont}{\sffamily} % Subsection entries
@@ -299,7 +287,7 @@ XIMERA\quad FORM \quad 75567 \quad GIT \quad COMMIT \quad %\branch(
 \usepackage{ccicons}
 
 %
-% Add a frontCover  (by redefining \maketitle)
+% Front cover and dedication via the Xourse book-title hook.
 %
 %  color setting to be done properly  (HACK to make \ifcolorwork at runtime (vs at load-time))
 %  picture to be done properly (avoid \input's ... !)
@@ -307,13 +295,12 @@ XIMERA\quad FORM \quad 75567 \quad GIT \quad COMMIT \quad %\branch(
 \makeatletter
 \definecolor{bkgndcr}{rgb}{1,1,1}
 \definecolor{txtcr}{rgb}{0,0,0}
-\let\othermaketitle\maketitle
-\renewcommand{\maketitle}{
+\renewcommand{\xmBookTitleFormat}[3]{%
   \ifcolor
   \definecolor{bkgndcr}{RGB}{0,50,190}  %% Blue AA compliant
   \definecolor{txtcr}{RGB}{255, 150,225}  %% Pink AA compliant
 
-  % \definecolor{bkgndcr}{RGB}{255,100,255} %% Pink 
+  % \definecolor{bkgndcr}{RGB}{255,100,255} %% Pink
   % \definecolor{txtcr}{RGB}{20,20,20}      %% Dark Gray
 
   % \definecolor{bkgndcr}{RGB}{255,255,150} %% Yellow AA compliant
@@ -336,9 +323,9 @@ XIMERA\quad FORM \quad 75567 \quad GIT \quad COMMIT \quad %\branch(
 \pagestyle{empty}
 \iflulu
 \pdfpagewidth=11.13in \pdfpageheight=9.75in \newgeometry{hmargin={1cm,1cm},vmargin={1.3175cm,0cm}}
-\else 
+\else
   \newgeometry{hmargin={1cm,1cm},vmargin={1cm,1cm}}
-\fi 
+\fi
   \pagecolor{bkgndcr}
   \boldmath % Makes all math text bold
   \bfseries % Makes all text bold
@@ -352,27 +339,32 @@ XIMERA\quad FORM \quad 75567 \quad GIT \quad COMMIT \quad %\branch(
   All \\
   \vspace*{-6cm}
   \hspace*{-4cm}\rotatebox{15}{\resizebox{!}{8.7cm}{\begin{minipage}{1.1cm}\flushright User\\[-.2cm]Manual\end{minipage}}}\hfill
-  
+
   \begin{center}
     \scalebox{3}{Fowler $\bullet$ Kuan $\bullet$ Nowell $\bullet$ Obbels $\bullet$ Snapp}
   \end{center}\begin{absolutelynopagebreak}
   \small This document was typeset on \today. \hfill \Large\textsf{\ccbyncsa}\\
   \small\texttt{GIT COMMIT: \commit}\\
   \small Source: {\hypersetup{allcolors=txtcr}\docURL}\hfill developed in \textbf{XIMERA}\end{absolutelynopagebreak}
-\clearpage\pagecolor{white}\color{black}\unboldmath\normalfont\restoregeometry\colorlet{bkgndcr}{white}\colorlet{txtcr}{black}\pdfpagewidth=11in\pdfpageheight=8.5in 
+\clearpage\pagecolor{white}\color{black}\unboldmath\normalfont\restoregeometry\colorlet{bkgndcr}{white}\colorlet{txtcr}{black}\pdfpagewidth=11in\pdfpageheight=8.5in
 \mbox{}
 \vspace{3cm}
 \begin{center}
 \Large\it To lovers of mathematics everywhere.
 \end{center}
 %\newpage\null\thispagestyle{empty}\newpage
-\ifnotoc
-\else  \newgeometry{hmargin={8cm,8cm},vmargin={2.5cm,2.5cm}}
-  \tableofcontents\clearpage
-  \mbox{}\cleardoublepage
+% Xourse handles the actual ToC invocation and restores the activity
+% title dispatcher. Only its manual-specific geometry is supplied here.
+\ifxmShowXourseTOC
+  \let\manualOriginalTOC\tableofcontents
+  \renewcommand{\tableofcontents}{%
+    \let\tableofcontents\manualOriginalTOC
+    \newgeometry{hmargin={8cm,8cm},vmargin={2.5cm,2.5cm}}%
+    \manualOriginalTOC\clearpage
+    \mbox{}\cleardoublepage
+    \restoregeometry
+  }%
 \fi
-\pagestyle{main}\restoregeometry\twocolumn
-\let\maketitle\othermaketitle
 }
 \makeatother
 
@@ -386,9 +378,9 @@ XIMERA\quad FORM \quad 75567 \quad GIT \quad COMMIT \quad %\branch(
 \pagestyle{empty}
 \iflulu
 \pdfpagewidth=11.13in \pdfpageheight=9.75in \newgeometry{hmargin={1cm,1.3175cm},vmargin={1.3175cm,1cm}}
-\else 
+\else
   \newgeometry{hmargin={1cm,1cm},vmargin={1cm,1cm}}
-\fi 
+\fi
 \onecolumn
 \colorlet{bkgndcr}{otherbkgndcr}
 \colorlet{txtcr}{othertxtcr}
@@ -415,7 +407,7 @@ machines and GitHub repositories.
 Authors own their content and decide how to license their content. From a
 single source written in \LaTeX, Ximera generates various output: PDF
 worksheets,
-PDF textbooks, and	PDF solution manuals, and so on. 
+PDF textbooks, and	PDF solution manuals, and so on.
 \begin{center}
   \begin{tikzpicture}
       \node at (-1.8,.2)
@@ -423,7 +415,7 @@ PDF textbooks, and	PDF solution manuals, and so on.
       \node at (-1.85,.2) {\small PDF};
       \node at (-2,0) {\resizebox{1cm}{!}{\input{document.tex}}};
       \node at (-2.05,0) {\small PDF};
-      
+
       \node at (-2.2,-.2)
       {\resizebox{1cm}{!}{\input{document.tex}}};
       \node at (-2.25,-.2) {\small PDF};
@@ -438,7 +430,7 @@ PDF textbooks, and	PDF solution manuals, and so on.
       \node at (2,0) {\resizebox{1cm}{!}{\input{server.tex}}};
       \draw[->] (2.6,0) -- (3.4,0);
       \node at (4,0) {\resizebox{1cm}{!}{\input{computer.tex}}};
-      
+
       \node[anchor=north] at (-2,-.8) {Various};
       \node[anchor=north] at (-2,-1.2) {PDFs};
 
@@ -460,15 +452,15 @@ URL or an assignment in their Learning Management System.
 
 \vspace{.5cm}
 
-Ximera empowers educators to design dynamic learning experiences that 
-engage students. By embracing open-source tools and 
+Ximera empowers educators to design dynamic learning experiences that
+engage students. By embracing open-source tools and
 principles, Ximera ensures that quality educational content is freely available to all.
 \end{minipage}
 \end{center}
 \vfill
 
 \small This document was typeset on \today. \hfill \Large\textsf{\ccbyncsa}\\%\hspace*{3.7in} \\
-\small\texttt{GIT COMMIT: \commit 
+\small\texttt{GIT COMMIT: \commit
 %(on \branch)
 }\\
 \small Source: {\hypersetup{allcolors=txtcr}\docURL}\hfill developed in \textbf{XIMERA}\\%\hspace{3.7in}
