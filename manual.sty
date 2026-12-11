@@ -138,11 +138,15 @@
 \providecommand{\headerNameContent}{}
 
 % Preserve the historical title spacing even when Ximera correctly omits
-% an empty abstract. The blank line is decorative, not abstract content.
+% an empty abstract. Supply only decorative vertical glue: an empty
+% horizontal box creates an unwanted additional baseline.
+% Retain the stretch of the manual's paragraph skip for column balancing.
 % Nonempty abstracts keep Ximera's normal rendering and spacing.
 \newcommand{\manualEmptyAbstractSpace}{%
   \ifx\theabstract\empty
-    {\vskip .6em\noindent\mbox{}}\par\vspace{2em}%
+    \par\vskip .6em\relax
+    \vskip\parskip
+    \vspace{2em}%
   \fi
 }
 
